@@ -1,0 +1,8 @@
+token.txt
+anon.db
+backups/
+__pycache__/
+*.pyc
+.venv/
+venv/
+main_backup.py
