@@ -1,5 +1,7 @@
 import os
 import time
+import threading
+from flask import Flask, jsonify
 import sqlite3
 import telebot
 from telebot import types
@@ -15,7 +17,7 @@ bot = telebot.TeleBot(token, threaded=False)
 me = bot.get_me().username
 
 db_path = os.getenv("DATABASE_PATH", "anon.db")
-db = sqlite3.connect(db_path, isolation_level=None)
+db = sqlite3.connect(db_path, isolation_level=None, check_same_thread=False)
 
 db.executescript("""
 CREATE TABLE IF NOT EXISTS target(user INT PRIMARY KEY, owner INT);
@@ -281,5 +283,21 @@ def callbacks(c):
         bot.answer_callback_query(c.id, "Xatolik yuz berdi.")
 
 
-print("Bot ishlayapti:", me)
-bot.infinity_polling(skip_pending=True)
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "ANONIM BOT SERVER IS RUNNING", 200
+
+@app.route("/health")
+def health():
+    return jsonify(status="ok", bot=me), 200
+
+def run_bot():
+    print("Bot ishlayapti:", me)
+    bot.infinity_polling(skip_pending=True)
+
+threading.Thread(target=run_bot, daemon=True).start()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
